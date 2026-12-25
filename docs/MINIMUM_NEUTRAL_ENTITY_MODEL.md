@@ -1,4 +1,4 @@
-# Minimum Neutral Entity Model
+﻿# Minimum Neutral Entity Model
 
 **Issue:** #117
 **Parent Issue:** #115
@@ -107,14 +107,22 @@ Typed identifiers follow `<entity_type>_<26-character Crockford Base32 identifie
 | Attachment | Owned by | Entity | Required `parent_id` |
 | Image block | References | Attachment | `attachment_id` |
 | Entity | Relates to | Entity | Relation `from` and `to` |
-
 Containment and ownership differ from ordinary references. Model fields are not proof that adapters populate every relationship. In particular, database parent hierarchy preservation is not guaranteed by the reviewed exporter.
 
 ### 5.2 Attachment Ownership
 
 Each Attachment has one required owning `parent_id`. An owner may have multiple attachments. Rich-text image blocks may reference an attachment independently of its owner. Ownership must not be confused with reference count.
 
-Download statuses are `present`, `missing`, `skipped` and `failed`. Metadata includes filename, MIME type, size and SHA-256 digest. Missing or skipped binaries must not be interpreted as successfully migrated content.
+The Core DownloadStatus enum defines `present`, `missing`, `skipped` and `failed`. The reviewed Notion exporter explicitly assigns `present`, `skipped` and `failed`; no assignment to `missing` was identified in the inspected attachment-processing path.
+
+The exporter marks an attachment `present` after a successful download within the configured size limit, or after successfully reusing an existing file during a matching resume operation. Reused files are read back in full and their SHA-256 digest is recomputed. Successful downloads are written to the package attachment directory.
+
+The exporter assigns `skipped` when attachment downloading is disabled or the download exceeds the configured size limit. It assigns `failed` when the source URL is unavailable or a NotionError occurs during download.
+
+For `present` attachments, size and SHA-256 are calculated from the binary data. For other statuses, the exporter records size as zero and uses a 64-character zero-filled SHA-256 placeholder. This placeholder is not a verified binary checksum. The Core model validates SHA-256 as 64 lowercase hexadecimal characters.
+
+Unit tests verify successful PDF download, binary inclusion, size and checksum agreement, and package validation when attachments are disabled. A `present` status should therefore be interpreted as the exporter's successful processing state, not proof of live Huly import or complete semantic migration.
+
 
 ### 5.3 Portable Content
 
@@ -173,7 +181,7 @@ These descriptive assessments are not additional Core compatibility enum values.
 | Missing relation targets | May be omitted during export |
 | Dangling package references | Referential validation errors |
 | Expiring attachment URLs | Retrieval subject to availability and configuration |
-| Missing attachment binaries | Download status and applicable warnings |
+| Missing or unavailable attachment binaries | Status reflects exporter handling; failed and skipped binaries are not included as successfully downloaded files |
 | Nested block hierarchy | Complete independent hierarchy preservation unverified |
 | Database hierarchy | Parent relationships not guaranteed for all databases |
 
