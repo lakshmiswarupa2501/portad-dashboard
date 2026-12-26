@@ -114,14 +114,39 @@ Containment and ownership differ from ordinary references. Model fields are not 
 Each Attachment has one required owning `parent_id`. An owner may have multiple attachments. Rich-text image blocks may reference an attachment independently of its owner. Ownership must not be confused with reference count.
 
 The Core DownloadStatus enum defines `present`, `missing`, `skipped` and `failed`. The reviewed Notion exporter explicitly assigns `present`, `skipped` and `failed`; no assignment to `missing` was identified in the inspected attachment-processing path.
-
 The exporter marks an attachment `present` after a successful download within the configured size limit, or after successfully reusing an existing file during a matching resume operation. Reused files are read back in full and their SHA-256 digest is recomputed. Successful downloads are written to the package attachment directory.
 
-The exporter assigns `skipped` when attachment downloading is disabled or the download exceeds the configured size limit. It assigns `failed` when the source URL is unavailable or a NotionError occurs during download.
+The exporter assigns `skipped` when attachment downloading is disabled or the download exceeds the configured size limit. It assigns `failed` when the source URL is unavailable or a Notion error occurs during download.
 
 For `present` attachments, size and SHA-256 are calculated from the binary data. For other statuses, the exporter records size as zero and uses a 64-character zero-filled SHA-256 placeholder. This placeholder is not a verified binary checksum. The Core model validates SHA-256 as 64 lowercase hexadecimal characters.
 
 Unit tests verify successful PDF download, binary inclusion, size and checksum agreement, and package validation when attachments are disabled. A `present` status should therefore be interpreted as the exporter's successful processing state, not proof of live Huly import or complete semantic migration.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 ### 5.3 Portable Content
